@@ -75,7 +75,7 @@ def tr(en: str, ar: str) -> str:
 
 
 # ============================================================
-# MARIAM PRO — INTERACTIVE VISUAL SYSTEM
+# مُؤشّر — INTERACTIVE VISUAL SYSTEM
 # ============================================================
 
 _APP_DIRECTION = "rtl" if is_arabic() else "ltr"
@@ -633,10 +633,6 @@ elif st.session_state.page == "Results":
             or result.get("classification")
             or tr("Insufficient data", "بيانات غير كافية")
         )
-        summary = result.get("summary", "")
-        if isinstance(summary, dict):
-            summary = summary.get("message") or summary.get("text") or summary.get("description") or ""
-
         status_colors = {
             "success": ("#E5EEE8", "#244C43", "✓"),
             "warning": ("#F8EEDB", "#8A5A18", "!"),
@@ -662,9 +658,6 @@ elif st.session_state.page == "Results":
         )
         if glucose_message:
             st.caption(glucose_message)
-        if summary:
-            st.caption(safe_text(summary))
-
         st.subheader(tr("Health indicators overview", "ملخص المؤشرات الصحية"))
         glucose_value = patient_data.get("glucose", "—")
         glucose_type = str(patient_data.get("glucose_type", "Unknown"))
