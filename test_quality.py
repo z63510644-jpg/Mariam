@@ -55,7 +55,7 @@ class ApplicationQualityTests(unittest.TestCase):
         patient = build_patient_data(DEMO_CASES["high_fasting"])
         payload = run_assessment(patient)
         markdown = assessment_markdown(payload)
-        self.assertIn("GlycoSense", markdown)
+        self.assertIn("Mariam Pro", markdown)
         self.assertIn("High Indicator Level", markdown)
         self.assertIn("does not diagnose", markdown)
 
