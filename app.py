@@ -22,7 +22,7 @@ from charts import (
 # ============================================================
 
 st.set_page_config(
-    page_title="Mariam Pro | Health Assessment",
+    page_title="مُؤشّر | Health Indicators",
     page_icon="🩺",
     layout="wide",
     initial_sidebar_state="collapsed",
@@ -50,13 +50,13 @@ DEFAULTS: dict[str, Any] = {
     "page": "Assessment",
     "assessment_payload": None,
     "demo_loaded": False,
-    "age": 32,
-    "glucose": 92.0,
+    "age": None,
+    "glucose": None,
     "glucose_type": "Fasting",
-    "height_cm": 168.0,
-    "weight_kg": 64.0,
-    "systolic_bp": 116,
-    "diastolic_bp": 74,
+    "height_cm": None,
+    "weight_kg": None,
+    "systolic_bp": None,
+    "diastolic_bp": None,
     "family_history": False,
     "insulin_value": 0.0,
 }
@@ -147,6 +147,24 @@ st.markdown(
       border-radius: 11px; padding: .35rem .75rem;
     }}
     [data-testid="stAlert"] {{ border-radius: 15px; }}
+    .result-status {{
+      display: flex; align-items: center; gap: 18px;
+      border: 1px solid rgba(36,76,67,.10); border-radius: 22px;
+      padding: 22px 24px; margin: 10px 0 18px;
+      box-shadow: 0 10px 28px rgba(35,55,46,.055);
+      animation: mp-rise .4s ease both;
+    }}
+    .result-status-icon {{
+      width: 48px; height: 48px; flex: 0 0 48px;
+      display: grid; place-items: center; border-radius: 16px;
+      background: rgba(255,255,255,.72); font-size: 25px; font-weight: 800;
+    }}
+    .result-status-copy {{ display: flex; flex-direction: column; gap: 3px; }}
+    .result-status-kicker {{ font-size: .78rem; opacity: .72; font-weight: 650; }}
+    .result-status-heading {{ font-size: 1.08rem; font-weight: 750; }}
+    .result-status-value {{ font-size: 1.28rem; font-weight: 780; }}
+    .result-status-note {{ font-size: .82rem; opacity: .78; }}
+
     hr {{ border-color: var(--mp-line) !important; }}
     [data-testid="stExpander"] {{
       border: 1px solid var(--mp-line); border-radius: 16px; overflow: hidden;
@@ -161,6 +179,8 @@ st.markdown(
       [data-testid="stMainBlockContainer"] {{ padding: 1rem .8rem 2rem; }}
       h1 {{ font-size: 1.8rem !important; }}
       [data-testid="stMetric"] {{ padding: 12px; }}
+      .result-status {{ padding: 17px; gap: 12px; }}
+      .result-status-icon {{ width: 42px; height: 42px; flex-basis: 42px; }}
     }}
     </style>
     """,
@@ -213,6 +233,8 @@ def build_patient_data() -> dict[str, Any]:
         "age": int(st.session_state.age),
         "glucose": float(st.session_state.glucose),
         "glucose_type": str(st.session_state.glucose_type),
+        "height_cm": float(st.session_state.height_cm),
+        "weight_kg": float(st.session_state.weight_kg),
         "bmi": round(bmi, 2),
         "systolic_bp": int(st.session_state.systolic_bp),
         "diastolic_bp": int(st.session_state.diastolic_bp),
@@ -387,24 +409,21 @@ def safe_text(value: Any) -> str:
 
 
 # ============================================================
-# TOP NAVIGATION
+# PRODUCT HEADER
 # ============================================================
 
 top_left, top_right = st.columns([4, 1])
 
 with top_left:
-
-    st.title("🩺 Mariam Pro")
-
+    st.markdown("## 🩺 مُؤشّر")
     st.caption(
         tr(
             "A clear view of glucose and related health indicators",
-            "قراءة واضحة للجلوكوز والمؤشرات الصحية المرتبطة به"
+            "تحليل واضح للجلوكوز والمؤشرات الصحية المرتبطة به"
         )
     )
 
 with top_right:
-
     language_choice = st.selectbox(
         tr("Language", "اللغة"),
         ["English", "العربية"],
@@ -412,36 +431,8 @@ with top_right:
         label_visibility="collapsed",
         key="language_selector",
     )
-
     if language_choice != st.session_state.language:
         st.session_state.language = language_choice
-        st.rerun()
-
-
-nav_col, action_col = st.columns([4, 1])
-
-with nav_col:
-
-    selected_page = st.radio(
-        tr("Workspace", "مساحة العمل"),
-        ["Assessment", "Results"],
-        index=0 if st.session_state.page == "Assessment" else 1,
-        horizontal=True,
-        label_visibility="collapsed",
-        key="main_navigation",
-    )
-
-    if selected_page != st.session_state.page:
-        st.session_state.page = selected_page
-        st.rerun()
-
-with action_col:
-
-    if st.button(
-        tr("＋ New assessment", "＋ تقييم جديد"),
-        use_container_width=True,
-    ):
-        reset_assessment()
         st.rerun()
 
 st.divider()
@@ -453,217 +444,78 @@ st.divider()
 
 if st.session_state.page == "Assessment":
 
-    st.header(
-        tr("Patient assessment", "تقييم الحالة")
-    )
-
+    st.header(tr("Welcome", "أهلاً بك"))
     st.write(
         tr(
-            "Enter the available measurements. Mariam Pro evaluates each indicator "
-            "separately and does not generate a diagnosis or a fabricated risk score.",
-            "أدخل القياسات المتاحة. يقوم Mariam Pro بتقييم كل مؤشر بشكل منفصل، "
-            "ولا يصدر تشخيصاً أو نسبة خطورة تقديرية غير حقيقية."
+            "Enter the available measurements to review the health indicators.",
+            "أدخل القياسات المتاحة لمراجعة المؤشرات الصحية."
         )
     )
 
-    with st.container(border=True):
-
-        st.info(
-            tr(
-                "Educational screening only · Not a substitute for professional medical care",
-                "للفحص التعليمي فقط · لا يغني عن الرعاية الطبية المتخصصة"
-            )
-        )
-
-    # --------------------------------------------------------
-    # DEMONSTRATION CASES
-    # --------------------------------------------------------
-
     with st.expander(
-        tr(
-            "Try a synthetic demonstration case",
-            "جرّب حالة تجريبية افتراضية"
-        ),
+        tr("Explore sample cases", "بيانات تجريبية"),
         expanded=False,
     ):
-
         st.caption(
             tr(
-                "All profiles below are synthetic examples, not real patient records.",
-                "جميع الحالات التالية أمثلة افتراضية وليست سجلات لمرضى حقيقيين."
+                "These are fictional examples for demonstrating the interface only.",
+                "هذه أمثلة افتراضية للتوضيح فقط وليست بيانات أشخاص حقيقيين."
             )
         )
-
         scenario_keys = list(DEMO_CASES.keys())
-
-        scenario_labels = {
-            key: (
-                DEMO_CASES[key]["name_ar"]
-                if is_arabic()
-                else DEMO_CASES[key]["name_en"]
-            )
-            for key in scenario_keys
-        }
-
-        selected_scenario = st.selectbox(
-            tr("Select a case", "اختر حالة"),
-            scenario_keys,
-            format_func=lambda key: scenario_labels[key],
-            key="scenario_choice",
-        )
-
-        selected_profile = DEMO_CASES[selected_scenario]
-
-        st.write(
-            selected_profile["description_ar"]
-            if is_arabic()
-            else selected_profile["description_en"]
-        )
-
-        if st.button(
-            tr(
-                "Load example into the form",
-                "تحميل المثال في النموذج"
-            ),
-            key="load_demo_button",
-            use_container_width=True,
-        ):
-            load_demo(selected_scenario)
-            st.rerun()
+        for case_key in scenario_keys[:3]:
+            profile = DEMO_CASES[case_key]
+            label = profile["name_ar"] if is_arabic() else profile["name_en"]
+            description = profile["description_ar"] if is_arabic() else profile["description_en"]
+            with st.container(border=True):
+                st.markdown(f"**{label}**")
+                st.caption(description)
+                if st.button(
+                    tr("Use this example", "استخدم هذا المثال"),
+                    key=f"load_demo_{case_key}",
+                    use_container_width=True,
+                ):
+                    load_demo(case_key)
+                    st.rerun()
 
     if st.session_state.demo_loaded:
-
         st.success(
             tr(
-                "A synthetic case is loaded. You can review or change its values.",
-                "تم تحميل حالة افتراضية. يمكنك مراجعة القيم أو تعديلها."
+                "A sample case is loaded. You can review or change its values.",
+                "تم تحميل حالة تجريبية، ويمكنك مراجعة بياناتها أو تعديلها."
             )
         )
 
-    # --------------------------------------------------------
-    # RESET
-    # --------------------------------------------------------
-
-    reset_col, hint_col = st.columns([1, 3])
-
-    with reset_col:
-
-        if st.button(
-            tr("Reset fields", "إعادة ضبط الحقول"),
-            use_container_width=True,
-        ):
-            reset_assessment()
-            st.rerun()
-
-    with hint_col:
-
-        st.caption(
-            tr(
-                "Fields marked optional can be left empty or at their default value.",
-                "يمكن ترك القياسات الاختيارية دون إدخال."
-            )
-        )
-
-    # --------------------------------------------------------
-    # FORM
-    # --------------------------------------------------------
-
-    with st.form(
-        "mariam_pro_assessment_form",
-        clear_on_submit=False
-    ):
-
-        st.subheader(
-            tr(
-                "01 · Basic information",
-                "01 · البيانات الأساسية"
-            )
-        )
-
+    with st.form("indicator_assessment_form", clear_on_submit=False):
+        st.subheader(tr("Basic information", "البيانات الأساسية"))
         c1, c2, c3 = st.columns(3)
-
         with c1:
-
             st.number_input(
                 tr("Age (years)", "العمر (سنة)"),
-                min_value=1,
-                max_value=120,
-                step=1,
-                key="age",
+                min_value=1, max_value=120, step=1, key="age",
             )
-
         with c2:
-
             st.number_input(
                 tr("Height (cm)", "الطول (سم)"),
-                min_value=80.0,
-                max_value=230.0,
-                step=1.0,
-                key="height_cm",
+                min_value=80.0, max_value=230.0, step=1.0, key="height_cm",
             )
-
         with c3:
-
             st.number_input(
                 tr("Weight (kg)", "الوزن (كجم)"),
-                min_value=20.0,
-                max_value=300.0,
-                step=0.5,
-                key="weight_kg",
+                min_value=20.0, max_value=300.0, step=0.5, key="weight_kg",
             )
-
-        height_m_preview = float(
-            st.session_state.height_cm
-        ) / 100
-
-        bmi_preview = (
-            float(st.session_state.weight_kg)
-            / (height_m_preview ** 2)
-        )
-
-        st.metric(
-            tr(
-                "Calculated BMI",
-                "مؤشر كتلة الجسم المحسوب"
-            ),
-            f"{bmi_preview:.1f}",
-            help=tr(
-                "BMI is displayed as a separate indicator and does not change glucose classification.",
-                "يُعرض مؤشر كتلة الجسم كمؤشر مستقل ولا يغيّر تصنيف الجلوكوز."
-            ),
-        )
 
         st.divider()
-
-        st.subheader(
-            tr(
-                "02 · Glucose measurement",
-                "02 · قياس الجلوكوز"
-            )
-        )
-
+        st.subheader(tr("Glucose measurement", "قياس الجلوكوز"))
         g1, g2 = st.columns(2)
-
         with g1:
-
             st.number_input(
-                tr(
-                    "Glucose (mg/dL)",
-                    "الجلوكوز (مجم/ديسيلتر)"
-                ),
-                min_value=1.0,
-                max_value=700.0,
-                step=1.0,
-                key="glucose",
+                tr("Glucose (mg/dL)", "الجلوكوز (مجم/ديسيلتر)"),
+                min_value=1.0, max_value=700.0, step=1.0, key="glucose",
             )
-
         with g2:
-
             st.selectbox(
-                tr(
-                    "Measurement type",
-                    "نوع القياس"
-                ),
+                tr("Measurement type", "نوع القياس"),
                 ["Fasting", "Random", "Unknown"],
                 key="glucose_type",
                 format_func=lambda value: {
@@ -674,95 +526,69 @@ if st.session_state.page == "Assessment":
             )
 
         st.divider()
-
-        st.subheader(
-            tr(
-                "03 · Other indicators",
-                "03 · مؤشرات أخرى"
-            )
-        )
-
+        st.subheader(tr("Other indicators", "مؤشرات أخرى"))
         b1, b2 = st.columns(2)
-
         with b1:
-
             st.number_input(
-                tr(
-                    "Systolic blood pressure (mmHg)",
-                    "ضغط الدم الانقباضي (mmHg)"
-                ),
-                min_value=50,
-                max_value=280,
-                step=1,
-                key="systolic_bp",
+                tr("Systolic blood pressure (mmHg)", "ضغط الدم الانقباضي (mmHg)"),
+                min_value=50, max_value=280, step=1, key="systolic_bp",
             )
-
         with b2:
-
             st.number_input(
-                tr(
-                    "Diastolic blood pressure (mmHg)",
-                    "ضغط الدم الانبساطي (mmHg)"
-                ),
-                min_value=30,
-                max_value=180,
-                step=1,
-                key="diastolic_bp",
+                tr("Diastolic blood pressure (mmHg)", "ضغط الدم الانبساطي (mmHg)"),
+                min_value=30, max_value=180, step=1, key="diastolic_bp",
             )
 
         st.number_input(
-            tr(
-                "Insulin (optional — enter 0 if unavailable)",
-                "الإنسولين (اختياري — اتركه 0 إذا لم يكن متاحاً)"
-            ),
-            min_value=0.0,
-            max_value=500.0,
-            step=0.1,
-            key="insulin_value",
+            tr("Insulin (optional)", "الإنسولين (اختياري)"),
+            min_value=0.0, max_value=500.0, step=0.1, key="insulin_value",
             help=tr(
-                "This value is omitted from the assessment when left at 0.",
-                "لن تُرسل هذه القيمة إلى التقييم إذا تُركت عند 0."
+                "Leave at 0 if this measurement is unavailable.",
+                "اترك القيمة 0 إذا لم يكن القياس متاحاً."
             ),
         )
-
         st.checkbox(
-            tr(
-                "Family history of diabetes",
-                "وجود تاريخ عائلي لمرض السكري"
-            ),
+            tr("Family history of diabetes", "وجود تاريخ عائلي لمرض السكري"),
             key="family_history",
         )
 
-        st.divider()
-
         submitted = st.form_submit_button(
-            tr(
-                "Run assessment",
-                "تشغيل التقييم"
-            ),
+            tr("Show results", "عرض النتائج"),
             type="primary",
             use_container_width=True,
         )
 
     if submitted:
-
-        try:
-            run_current_assessment()
-            st.rerun()
-
-        except Exception as exc:
-
+        required = (
+            "age", "height_cm", "weight_kg", "glucose",
+            "systolic_bp", "diastolic_bp",
+        )
+        missing = [key for key in required if st.session_state.get(key) is None]
+        if missing:
             st.error(
                 tr(
-                    f"The assessment could not be completed: {exc}",
-                    f"تعذر إكمال التقييم: {exc}"
+                    "Please complete all required measurements before continuing.",
+                    "من فضلك أدخل جميع القياسات الأساسية قبل المتابعة."
                 )
             )
+        else:
+            try:
+                run_current_assessment()
+                st.rerun()
+            except Exception as exc:
+                st.error(
+                    tr(
+                        f"The assessment could not be completed: {exc}",
+                        f"تعذر إكمال التقييم: {exc}"
+                    )
+                )
 
     st.divider()
-
     st.caption(
-        "Mariam Pro · Educational use only"
+        tr(
+            "مُؤشّر · Educational health-indicator analysis · Not a medical diagnosis",
+            "مُؤشّر · نظام تعليمي لتحليل المؤشرات الصحية · لا يُعد بديلاً عن التشخيص الطبي"
+        )
     )
 
 
@@ -775,419 +601,171 @@ elif st.session_state.page == "Results":
     payload = st.session_state.assessment_payload
 
     if not payload:
-
         st.warning(
             tr(
                 "There is no saved assessment yet. Enter measurements to generate a report.",
                 "لا يوجد تقييم محفوظ حتى الآن. أدخل القياسات لإنشاء التقرير."
             )
         )
-
-        if st.button(
-            tr(
-                "Go to assessment",
-                "الانتقال إلى التقييم"
-            ),
-            type="primary",
-        ):
+        if st.button(tr("Back to data entry", "العودة لإدخال البيانات"), type="primary"):
             st.session_state.page = "Assessment"
             st.rerun()
 
     else:
-
         result = payload.get("analysis") or {}
         patient_data = payload.get("patient_data") or {}
-
         if not isinstance(result, dict):
             result = {}
-
         if not isinstance(patient_data, dict):
             patient_data = {}
 
-        st.header(
-            tr(
-                "Assessment results",
-                "نتائج التقييم"
-            )
-        )
-
+        st.header(tr("Assessment results", "نتائج التقييم"))
         st.caption(
             tr(
-                "The glucose interpretation is shown first. Other indicators are reviewed independently.",
-                "يظهر تفسير الجلوكوز أولاً، ثم تُراجع المؤشرات الأخرى بشكل مستقل."
+                "A concise overview of the measurements entered.",
+                "ملخص واضح للقياسات التي تم إدخالها."
             )
         )
 
-        # ----------------------------------------------------
-        # CLEAR GLUCOSE RESULT
-        # ----------------------------------------------------
-
-        glucose_title, glucose_message, glucose_level = (
-            glucose_interpretation(patient_data)
-        )
-
-        with st.container(border=True):
-
-            st.subheader(
-                tr(
-                    "Glucose result",
-                    "نتيجة الجلوكوز"
-                )
-            )
-
-            show_notice(
-                glucose_level,
-                glucose_title
-            )
-
-            st.write(glucose_message)
-
-            st.metric(
-                tr(
-                    "Recorded glucose",
-                    "قراءة الجلوكوز المسجلة"
-                ),
-                f'{patient_data.get("glucose", "—")} mg/dL',
-            )
-
-        # ----------------------------------------------------
-        # ENGINE CLASSIFICATION
-        # ----------------------------------------------------
-
+        glucose_title, glucose_message, glucose_level = glucose_interpretation(patient_data)
         classification = (
             result.get("classification_label")
             or result.get("classification")
-            or tr(
-                "Insufficient data",
-                "بيانات غير كافية"
-            )
+            or tr("Insufficient data", "بيانات غير كافية")
         )
-
         summary = result.get("summary", "")
-
         if isinstance(summary, dict):
+            summary = summary.get("message") or summary.get("text") or summary.get("description") or ""
 
-            summary = (
-                summary.get("message")
-                or summary.get("text")
-                or summary.get("description")
-                or ""
-            )
-
-        st.subheader(
-            tr(
-                "Engine screening classification",
-                "تصنيف محرك الفحص"
-            )
+        status_colors = {
+            "success": ("#E5EEE8", "#244C43", "✓"),
+            "warning": ("#F8EEDB", "#8A5A18", "!"),
+            "error": ("#F8E5E1", "#A43F32", "!"),
+            "info": ("#E9EEE9", "#49645B", "i"),
+        }
+        bg_color, fg_color, symbol = status_colors.get(
+            glucose_level, status_colors["info"]
         )
-
-        with st.container(border=True):
-
-            st.markdown(
-                f"**{safe_text(classification)}**"
-            )
-
-            if summary:
-                st.write(safe_text(summary))
-
-            st.caption(
-                tr(
-                    "This is a rule-based screening category, not a medical diagnosis.",
-                    "هذا تصنيف ناتج عن قواعد فحص، وليس تشخيصاً طبياً."
-                )
-            )
-
-        # ----------------------------------------------------
-        # MEASUREMENTS SUMMARY
-        # ----------------------------------------------------
-
-        st.subheader(
-            tr(
-                "Measurements summary",
-                "ملخص القياسات"
-            )
+        st.markdown(
+            f"""
+            <div class="result-status" style="background:{bg_color};color:{fg_color};">
+              <div class="result-status-icon">{symbol}</div>
+              <div class="result-status-copy">
+                <div class="result-status-kicker">{tr("Assessment summary", "ملخص التقييم")}</div>
+                <div class="result-status-heading">{tr("Indicator status", "حالة المؤشرات")}</div>
+                <div class="result-status-value">{glucose_title}</div>
+                <div class="result-status-note">{tr("Rule-based screening category", "تصنيف تعليمي قائم على قواعد محددة")} · {safe_text(classification)}</div>
+              </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
         )
+        if glucose_message:
+            st.caption(glucose_message)
+        if summary:
+            st.caption(safe_text(summary))
 
-        m1, m2, m3 = st.columns(3)
-
-        m1.metric(
-            tr("Age", "العمر"),
-            f'{patient_data.get("age", "—")} {tr("years", "سنة")}',
-        )
-
-        m2.metric(
-            tr("BMI", "مؤشر كتلة الجسم"),
-            f'{patient_data.get("bmi", "—")}',
-        )
-
-        m3.metric(
-            tr("Blood pressure", "ضغط الدم"),
+        st.subheader(tr("Health indicators overview", "ملخص المؤشرات الصحية"))
+        glucose_value = patient_data.get("glucose", "—")
+        glucose_type = str(patient_data.get("glucose_type", "Unknown"))
+        glucose_type_label = {
+            "Fasting": tr("Fasting", "صائم"),
+            "Random": tr("Random", "عشوائي"),
+            "Unknown": tr("Unknown", "غير معروف"),
+        }.get(glucose_type, glucose_type)
+        family_label = tr("Yes", "نعم") if patient_data.get("family_history") else tr("No", "لا")
+        insulin_value = patient_data.get("insulin")
+        rows = [
             (
-                f'{patient_data.get("systolic_bp", "—")}'
-                f'/{patient_data.get("diastolic_bp", "—")}'
-            ),
-        )
-
-        m4, m5 = st.columns(2)
-
-        m4.metric(
-            tr(
-                "Measurement type",
-                "نوع القياس"
-            ),
-            tr(
-                str(patient_data.get("glucose_type", "Unknown")),
-                {
-                    "Fasting": "صائم",
-                    "Random": "عشوائي",
-                    "Unknown": "غير معروف",
-                }.get(
-                    str(patient_data.get("glucose_type", "Unknown")),
-                    "غير معروف"
-                ),
-            ),
-        )
-
-        m5.metric(
-            tr(
-                "Family history",
-                "تاريخ عائلي"
+                tr("Glucose", "الجلوكوز"),
+                f"{glucose_value} mg/dL",
+                glucose_type_label,
             ),
             (
-                tr("Yes", "نعم")
-                if patient_data.get("family_history")
-                else tr("No", "لا")
+                tr("Blood pressure", "ضغط الدم"),
+                f'{patient_data.get("systolic_bp", "—")} / {patient_data.get("diastolic_bp", "—")} mmHg',
+                tr("Systolic / diastolic", "انقباضي / انبساطي"),
             ),
-        )
-
-        # ----------------------------------------------------
-        # CHARTS
-        # ----------------------------------------------------
-
-        st.divider()
-
-        st.subheader(
-            tr(
-                "Indicator visualizations",
-                "الرسوم التوضيحية للمؤشرات"
-            )
-        )
-
-        chart_jobs = [
-
             (
-                tr(
-                    "Glucose reference",
-                    "النطاق المرجعي للجلوكوز"
-                ),
-                lambda: glucose_reference_chart(
-                    float(patient_data.get("glucose", 0)),
-                    str(patient_data.get("glucose_type", "Unknown")),
-                ),
+                tr("BMI", "مؤشر كتلة الجسم"),
+                f'{patient_data.get("bmi", "—")} kg/m²',
+                tr("Calculated from height and weight", "محسوب من الطول والوزن"),
             ),
-
             (
-                tr(
-                    "BMI reference",
-                    "مؤشر كتلة الجسم"
-                ),
-                lambda: bmi_reference_chart(
-                    float(patient_data.get("bmi", 0))
-                ),
+                tr("Height / weight", "الطول / الوزن"),
+                f'{patient_data.get("height_cm", "—")} cm / {patient_data.get("weight_kg", "—")} kg',
+                tr("Body measurements", "قياسات الجسم"),
             ),
-
             (
-                tr(
-                    "Blood pressure and indicators",
-                    "ضغط الدم والمؤشرات"
-                ),
-                lambda: indicator_bar_chart(patient_data),
+                tr("Age", "العمر"),
+                f'{patient_data.get("age", "—")} {tr("years", "سنة")}',
+                tr("Assessment detail", "بيانات التقييم"),
             ),
-
             (
-                tr(
-                    "Triggered assessment rules",
-                    "قواعد التقييم المنطبقة"
-                ),
-                lambda: triggered_rules_chart(result),
+                tr("Family history", "التاريخ العائلي"),
+                family_label,
+                tr("Diabetes", "السكري"),
             ),
         ]
+        if insulin_value is not None:
+            rows.append((
+                tr("Insulin", "الإنسولين"),
+                f"{insulin_value} µIU/mL",
+                tr("Optional measurement", "قياس اختياري"),
+            ))
 
-        for start in (0, 2):
-
-            chart_columns = st.columns(2)
-
-            for index, (chart_title, chart_function) in enumerate(
-                chart_jobs[start:start + 2]
-            ):
-
-                with chart_columns[index]:
-
-                    st.markdown(
-                        f"**{chart_title}**"
-                    )
-
-                    figure = None
-
-                    try:
-
-                        figure = chart_function()
-
-                        if figure is not None:
-
-                            st.pyplot(
-                                figure,
-                                use_container_width=True,
-                            )
-
-                        else:
-
-                            st.info(
-                                tr(
-                                    "No chart data available.",
-                                    "لا تتوفر بيانات كافية للرسم."
-                                )
-                            )
-
-                    except Exception:
-
-                        st.info(
-                            tr(
-                                "This visualization is unavailable for the current data.",
-                                "هذا الرسم غير متاح للبيانات الحالية."
-                            )
-                        )
-
-                    finally:
-
-                        if figure is not None:
-                            plt.close(figure)
-
-        # ----------------------------------------------------
-        # WARNINGS
-        # ----------------------------------------------------
+        with st.container(border=True):
+            for index, (label, value, detail) in enumerate(rows):
+                left, middle, right = st.columns([2.1, 1.5, 1.8])
+                with left:
+                    st.markdown(f"**{label}**")
+                with middle:
+                    st.markdown(f"**{value}**")
+                with right:
+                    st.caption(detail)
+                if index < len(rows) - 1:
+                    st.divider()
 
         warnings = result.get("warnings") or []
-
         if warnings:
-
-            st.divider()
-
-            st.subheader(
-                tr(
-                    "Important notices",
-                    "تنبيهات مهمة"
-                )
-            )
-
+            st.subheader(tr("Important notices", "تنبيهات مهمة"))
             for warning in warnings:
-
                 if isinstance(warning, dict):
-
                     message = (
                         warning.get("message")
                         or warning.get("description")
                         or warning.get("text")
                         or safe_text(warning)
                     )
-
                 else:
-
                     message = str(warning)
-
                 st.warning(message)
 
-        # ----------------------------------------------------
-        # RECOMMENDATIONS
-        # ----------------------------------------------------
-
         recommendations = result.get("recommendations") or []
-
         if recommendations:
-
-            st.divider()
-
-            st.subheader(
-                tr(
-                    "Suggested next steps",
-                    "الخطوات المقترحة"
-                )
-            )
-
+            st.subheader(tr("Helpful guidance", "إرشادات عامة"))
             for recommendation in recommendations:
-
                 if isinstance(recommendation, dict):
-
-                    title = (
-                        recommendation.get("title")
-                        or recommendation.get("name")
-                        or tr(
-                            "Recommendation",
-                            "توصية"
-                        )
-                    )
-
-                    message = (
-                        recommendation.get("message")
-                        or recommendation.get("description")
-                        or recommendation.get("text")
-                        or ""
-                    )
-
+                    title = recommendation.get("title") or recommendation.get("name") or tr("Recommendation", "إرشاد")
+                    message = recommendation.get("message") or recommendation.get("description") or recommendation.get("text") or ""
                     with st.container(border=True):
-
-                        st.markdown(
-                            f"**{safe_text(title)}**"
-                        )
-
+                        st.markdown(f"**{safe_text(title)}**")
                         if message:
                             st.write(safe_text(message))
-
                 else:
-
-                    st.write(
-                        f"• {safe_text(recommendation)}"
-                    )
-
-        # ----------------------------------------------------
-        # TRIGGERED RULES
-        # ----------------------------------------------------
+                    st.write(f"• {safe_text(recommendation)}")
 
         triggered_rules = result.get("triggered_rules") or []
-
         with st.expander(
-            tr(
-                "View assessment rule details",
-                "عرض تفاصيل قواعد التقييم"
-            ),
+            tr("View assessment rule details", "عرض تفاصيل قواعد التقييم"),
             expanded=False,
         ):
-
             if not triggered_rules:
-
-                st.caption(
-                    tr(
-                        "No triggered rules were returned.",
-                        "لم يتم إرجاع قواعد منطبقة."
-                    )
-                )
-
+                st.caption(tr("No triggered rules were returned.", "لم يتم إرجاع قواعد منطبقة."))
             for rule in triggered_rules:
-
                 if isinstance(rule, dict):
-
-                    rule_id = (
-                        rule.get("id")
-                        or rule.get("rule_id")
-                        or ""
-                    )
-
-                    rule_name = (
-                        rule.get("name")
-                        or rule.get("title")
-                        or ""
-                    )
-
+                    rule_id = rule.get("id") or rule.get("rule_id") or ""
+                    rule_name = rule.get("name") or rule.get("title") or ""
                     explanation = (
                         rule.get("explanation")
                         or rule.get("description")
@@ -1195,121 +773,58 @@ elif st.session_state.page == "Results":
                         or rule.get("message")
                         or ""
                     )
-
-                    heading = " ".join(
-                        part
-                        for part in (str(rule_id), str(rule_name))
-                        if part
-                    )
-
+                    heading = " ".join(part for part in (str(rule_id), str(rule_name)) if part)
                     if heading:
                         st.markdown(f"**{heading}**")
-
                     if explanation:
                         st.write(explanation)
-
                 else:
-
                     st.write(safe_text(rule))
 
-        # ----------------------------------------------------
-        # TECHNICAL DETAILS AND EXPORT
-        # ----------------------------------------------------
-
         with st.expander(
-            tr(
-                "Technical details and data export",
-                "التفاصيل الفنية وتصدير البيانات"
-            ),
+            tr("Technical details and data export", "التفاصيل الفنية وتصدير البيانات"),
             expanded=False,
         ):
-
-            st.write(
-                {
-                    "schema_version": payload.get("schema_version"),
-                    "engine_type": payload.get("engine_type"),
-                    "engine_version": result.get("engine_version"),
-                    "data_quality": result.get("data_quality"),
-                    "safety_flags": result.get("safety_flags"),
-                }
-            )
-
+            st.write({
+                "schema_version": payload.get("schema_version"),
+                "engine_type": payload.get("engine_type"),
+                "engine_version": result.get("engine_version"),
+                "data_quality": result.get("data_quality"),
+                "safety_flags": result.get("safety_flags"),
+            })
             st.download_button(
-                tr(
-                    "Download raw assessment (JSON)",
-                    "تحميل بيانات التقييم (JSON)"
-                ),
-                data=json.dumps(
-                    payload,
-                    ensure_ascii=False,
-                    indent=2,
-                    default=str,
-                ),
-                file_name="mariam_pro_assessment.json",
+                tr("Download raw assessment (JSON)", "تحميل بيانات التقييم (JSON)"),
+                data=json.dumps(payload, ensure_ascii=False, indent=2, default=str),
+                file_name="indicator_assessment.json",
                 mime="application/json",
                 use_container_width=True,
             )
-
             try:
-
                 markdown_report = assessment_markdown(payload)
-
             except Exception:
-
                 markdown_report = (
-                    "# Mariam Pro Assessment\n\n"
-                    + json.dumps(
-                        payload,
-                        ensure_ascii=False,
-                        indent=2,
-                        default=str,
-                    )
+                    "# Indicator Assessment\n\n"
+                    + json.dumps(payload, ensure_ascii=False, indent=2, default=str)
                 )
-
             st.download_button(
-                tr(
-                    "Download readable report (Markdown)",
-                    "تحميل التقرير المقروء (Markdown)"
-                ),
+                tr("Download readable report (Markdown)", "تحميل التقرير المقروء (Markdown)"),
                 data=markdown_report,
-                file_name="mariam_pro_report.md",
+                file_name="indicator_report.md",
                 mime="text/markdown",
                 use_container_width=True,
             )
-
-            with st.expander(
-                tr(
-                    "Raw rule audit",
-                    "سجل تدقيق القواعد"
-                )
-            ):
-                st.json(
-                    result.get("rule_audit") or {}
-                )
-
-        # ----------------------------------------------------
-        # MEDICAL DISCLAIMER
-        # ----------------------------------------------------
+            with st.expander(tr("Raw rule audit", "سجل تدقيق القواعد")):
+                st.json(result.get("rule_audit") or {})
 
         st.divider()
-
         st.info(
             tr(
-                "Medical note: Mariam Pro is an educational, rule-based screening tool. "
-                "A screening category is not a diagnosis. Glucose results that are outside "
-                "the usual range may need repeat testing and confirmation by a qualified "
-                "healthcare professional.",
-                "ملاحظة طبية: Mariam Pro أداة فحص تعليمية تعتمد على قواعد محددة. "
-                "تصنيف الفحص ليس تشخيصاً. قد تحتاج قراءات الجلوكوز خارج النطاق المعتاد "
-                "إلى إعادة الفحص والتأكيد بواسطة مختص رعاية صحية."
+                "مُؤشّر is an educational, rule-based screening tool. A screening category is not a medical diagnosis. Results outside usual reference ranges may require follow-up and confirmation by a qualified healthcare professional.",
+                "مُؤشّر أداة فحص تعليمية تعتمد على قواعد محددة. تصنيف الفحص ليس تشخيصاً طبياً، وقد تتطلب النتائج خارج النطاقات المرجعية متابعة وتأكيداً بواسطة مختص رعاية صحية."
             )
         )
-
         if st.button(
-            tr(
-                "Edit measurements",
-                "تعديل القياسات"
-            ),
+            tr("Back to data entry", "العودة لإدخال البيانات"),
             type="primary",
             use_container_width=True,
         ):
@@ -1317,5 +832,8 @@ elif st.session_state.page == "Results":
             st.rerun()
 
         st.caption(
-            "Mariam Pro · Educational use only"
+            tr(
+                "مُؤشّر · Educational health-indicator analysis",
+                "مُؤشّر · نظام تعليمي لتحليل المؤشرات الصحية"
+            )
         )
