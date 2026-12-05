@@ -1,4 +1,4 @@
-"""GlycoSense report builder — Report Engine V2.
+"""Mariam Pro report builder — Report Engine V2.
 
 Creates a readable, explainable, auditable report from the rule-based analysis
 engine. It preserves build_report(data, result) and the legacy report keys.
@@ -378,7 +378,7 @@ def report_to_markdown(report: dict[str, Any]) -> str:
     """Render a report as readable Markdown for Streamlit or file export."""
     report = _safe_dict(report)
     lines = [
-        "# GlycoSense — Diabetes Risk Analysis Report",
+        "# Mariam Pro — Diabetes Risk Analysis Report",
         "",
         f"**Report version:** {_display(report.get('report_version'))}  ",
         f"**Engine version:** {_display(report.get('engine_version'))}  ",
