@@ -74,6 +74,100 @@ def tr(en: str, ar: str) -> str:
     return ar if is_arabic() else en
 
 
+# ============================================================
+# MARIAM PRO — INTERACTIVE VISUAL SYSTEM
+# ============================================================
+
+_APP_DIRECTION = "rtl" if is_arabic() else "ltr"
+st.markdown(
+    f"""
+    <style>
+    :root {{
+      --mp-cream: #F5F0E7;
+      --mp-paper: #FFFCF6;
+      --mp-green: #244C43;
+      --mp-green-soft: #E5EEE8;
+      --mp-red: #C94F3D;
+      --mp-ink: #24332F;
+      --mp-muted: #75817B;
+      --mp-line: #E5DED2;
+    }}
+    html, body, [class*="css"] {{ font-family: Inter, "Segoe UI", sans-serif; }}
+    .stApp {{
+      background:
+        radial-gradient(ellipse at 8% 0%, rgba(36,76,67,.08), transparent 34%),
+        linear-gradient(180deg, #F8F5EE 0%, #F3EFE7 100%);
+      color: var(--mp-ink);
+    }}
+    [data-testid="stAppViewContainer"] {{ direction: {_APP_DIRECTION}; }}
+    [data-testid="stHeader"] {{ background: rgba(248,245,238,.82); }}
+    [data-testid="stMainBlockContainer"] {{ max-width: 1180px; padding-top: 2rem; }}
+    h1, h2, h3 {{ color: var(--mp-green) !important; letter-spacing: -.025em; }}
+    h1 {{ font-weight: 780 !important; }}
+    p, label, .stCaption {{ color: var(--mp-ink); }}
+    [data-testid="stMetric"] {{
+      background: var(--mp-paper); border: 1px solid var(--mp-line);
+      border-radius: 18px; padding: 16px 18px;
+      box-shadow: 0 5px 18px rgba(35,55,46,.045);
+      transition: transform .2s ease, box-shadow .2s ease;
+    }}
+    [data-testid="stMetric"]:hover {{
+      transform: translateY(-3px); box-shadow: 0 10px 25px rgba(35,55,46,.09);
+    }}
+    [data-testid="stVerticalBlockBorderWrapper"] {{
+      border-color: var(--mp-line) !important; border-radius: 20px !important;
+      background: rgba(255,252,246,.78);
+      box-shadow: 0 8px 24px rgba(35,55,46,.035);
+    }}
+    .stButton > button, .stFormSubmitButton > button {{
+      border-radius: 14px; border: 1px solid rgba(36,76,67,.14);
+      min-height: 2.75rem; font-weight: 650;
+      transition: transform .18s ease, box-shadow .18s ease, background .18s ease;
+    }}
+    .stButton > button:hover, .stFormSubmitButton > button:hover {{
+      transform: translateY(-2px); box-shadow: 0 8px 18px rgba(36,76,67,.13);
+      border-color: var(--mp-green);
+    }}
+    .stButton > button[kind="primary"], .stFormSubmitButton > button[kind="primary"] {{
+      background: var(--mp-green); color: white; border-color: var(--mp-green);
+    }}
+    .stButton > button:active, .stFormSubmitButton > button:active {{
+      transform: scale(.985);
+    }}
+    [data-testid="stSelectbox"] > div > div,
+    [data-testid="stNumberInput"] input,
+    [data-testid="stTextInput"] input {{
+      border-radius: 12px !important; background: var(--mp-paper);
+    }}
+    [data-testid="stRadio"] [role="radiogroup"] {{
+      gap: .45rem; background: rgba(36,76,67,.06);
+      padding: .35rem; border-radius: 15px; width: fit-content;
+    }}
+    [data-testid="stRadio"] label {{
+      border-radius: 11px; padding: .35rem .75rem;
+    }}
+    [data-testid="stAlert"] {{ border-radius: 15px; }}
+    hr {{ border-color: var(--mp-line) !important; }}
+    [data-testid="stExpander"] {{
+      border: 1px solid var(--mp-line); border-radius: 16px; overflow: hidden;
+      background: rgba(255,252,246,.8);
+    }}
+    @keyframes mp-rise {{
+      from {{ opacity: 0; transform: translateY(9px); }}
+      to {{ opacity: 1; transform: translateY(0); }}
+    }}
+    [data-testid="stVerticalBlock"] > div {{ animation: mp-rise .38s ease both; }}
+    @media (max-width: 700px) {{
+      [data-testid="stMainBlockContainer"] {{ padding: 1rem .8rem 2rem; }}
+      h1 {{ font-size: 1.8rem !important; }}
+      [data-testid="stMetric"] {{ padding: 12px; }}
+    }}
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
+
 def reset_assessment() -> None:
     for key in FORM_KEYS:
         st.session_state[key] = DEFAULTS[key]
