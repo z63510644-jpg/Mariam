@@ -177,6 +177,40 @@ T = {
 }
 tr = T["ar" if AR else "en"]
 
+def classify(data):
+    """Transparent educational point system; not a validated clinical calculator."""
+    bmi = data["weight"] / ((data["height"] / 100) ** 2)
+    score, factors = 0, []
+    if data["age"] >= 45:
+        score += 1
+        factors.append(tr["factor_age"])
+    if bmi >= 30:
+        score += 2
+        factors.append(tr["factor_bmi_obese"])
+    elif bmi >= 25:
+        score += 1
+        factors.append(tr["factor_bmi_over"])
+    if data["fasting"]:
+        if data["glucose"] >= 126:
+            score += 3
+            factors.append(tr["factor_glucose_high"])
+        elif data["glucose"] >= 100:
+            score += 2
+            factors.append(tr["factor_glucose_mid"])
+    if data["family"] == "Yes":
+        score += 1
+        factors.append(tr["factor_family"])
+    if data["activity"] == "Low":
+        score += 1
+        factors.append(tr["factor_activity"])
+    if data["eating"] == "Needs improvement":
+        score += 1
+        factors.append(tr["factor_eating"])
+    if not factors:
+        factors = [tr["factor_none"]]
+    return {"bmi": bmi, "score": score, "factors": factors}
+
+
 # -----------------------------
 # Styling: RTL is applied to the full interface in Arabic mode.
 # -----------------------------
@@ -374,36 +408,3 @@ elif st.session_state.page == "results":
 st.divider()
 st.caption(tr["footer"])
 
-
-def classify(data):
-    """Transparent educational point system; not a validated clinical calculator."""
-    bmi = data["weight"] / ((data["height"] / 100) ** 2)
-    score, factors = 0, []
-    if data["age"] >= 45:
-        score += 1
-        factors.append(tr["factor_age"])
-    if bmi >= 30:
-        score += 2
-        factors.append(tr["factor_bmi_obese"])
-    elif bmi >= 25:
-        score += 1
-        factors.append(tr["factor_bmi_over"])
-    if data["fasting"]:
-        if data["glucose"] >= 126:
-            score += 3
-            factors.append(tr["factor_glucose_high"])
-        elif data["glucose"] >= 100:
-            score += 2
-            factors.append(tr["factor_glucose_mid"])
-    if data["family"] == "Yes":
-        score += 1
-        factors.append(tr["factor_family"])
-    if data["activity"] == "Low":
-        score += 1
-        factors.append(tr["factor_activity"])
-    if data["eating"] == "Needs improvement":
-        score += 1
-        factors.append(tr["factor_eating"])
-    if not factors:
-        factors = [tr["factor_none"]]
-    return {"bmi": bmi, "score": score, "factors": factors}
